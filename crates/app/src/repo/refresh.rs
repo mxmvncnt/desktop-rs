@@ -78,6 +78,12 @@ impl RepoModel {
         self.request_refresh(RefreshScope::Full, cx);
     }
 
+    /// Emit `RepoEvent::Fetched` when the next refresh lands, so open dialogs
+    /// recompute against the new branch list.
+    pub fn mark_fetched(&mut self) {
+        self.sync.fetched = true;
+    }
+
     /// Coalescing refresh: at most one runs at a time; triggers arriving
     /// meanwhile collapse into exactly one follow-up run. `Full` also reloads
     /// branches and history (git metadata changed); otherwise only status.

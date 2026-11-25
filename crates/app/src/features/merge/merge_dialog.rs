@@ -16,7 +16,7 @@ use gpui_elements::editable_text::{
 use super::merge_candidate_list::{MergeCandidateList, ROW_HEIGHT};
 use super::merge_preview::MergePreviewLine;
 use super::state::{MergeDialog, MergeMode};
-use crate::components::text_field;
+use crate::components::{StaleBranchNotice, text_field};
 use crate::workspace::Workspace;
 
 const LIST_ROWS: usize = 7;
@@ -85,6 +85,7 @@ impl MergeDialogView {
             loading: self.loading,
             has_candidates: !self.candidates.is_empty(),
         };
+        let stale = self.stale_notice();
         div()
             .flex()
             .flex_col()
@@ -108,9 +109,33 @@ impl MergeDialogView {
                     .child(list),
             )
             .child(div().min_h(px(36.0)).child(status))
+            .children(stale)
             .when(self.mode == MergeMode::Squash, |d| {
                 d.child(self.summary_field(cx))
             })
+    }
+
+    /// Offer to pull the selected branch when it is behind its upstream and
+    /// has no local commits of its own (so the link is a fast-forward).
+    fn stale_notice(&self) -> Option<StaleBranchNotice> {
+        let b = self.candidates.get(self.ix)?;
+        let ab = b.ahead_behind?;
+        if ab.behind == 0 || ab.ahead > 0 {
+            return None;
+        }
+        let upstream = b.upstream.clone()?;
+        let branch = b.name.clone();
+        let ws = self.ws.clone();
+        StaleBranchNotice::new(
+            b,
+            "merge-stale-source-pull",
+            format!("Pull from {upstream}"),
+            std::rc::Rc::new(move |_: &mut Window, cx: &mut App| {
+                ws.update(cx, |this, cx| {
+                    this.merge_pull_branch(branch.clone(), upstream.clone(), cx)
+                })
+            }),
+        )
     }
 
     /// Commit summary of the squash commit.

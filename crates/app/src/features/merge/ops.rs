@@ -11,7 +11,7 @@ use gd_git::{FileStatus, OpOutcome, Repository};
 use gpui::Context;
 
 use super::state::{MergeMode, Resolve};
-use crate::repo::{Op, RepoModel};
+use crate::repo::{Op, RemoteOp, RepoModel};
 
 impl MergeMode {
     fn busy_label(self) -> &'static str {
@@ -80,6 +80,27 @@ impl RepoModel {
             move |this, outcome, _| {
                 this.notice_for_outcome(outcome, done, up_to_date);
                 this.reset_history_selection();
+            },
+            cx,
+        );
+    }
+
+    /// Fast-forward a local branch that is behind its upstream, without
+    /// checking it out (the merge dialog's source branch usually isn't HEAD).
+    pub fn pull_branch(&mut self, branch: String, upstream: String, cx: &mut Context<Self>) {
+        if self.remote_op.is_some() {
+            return;
+        }
+        let notice = format!("Pulled {branch} from {upstream}");
+        self.run(
+            Op {
+                remote: Some(RemoteOp::Pull),
+                ..Op::default()
+            },
+            move |r| r.pull_branch(&branch, &upstream),
+            move |this, _, _| {
+                this.notice = Some(notice.clone());
+                this.mark_fetched();
             },
             cx,
         );

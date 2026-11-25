@@ -324,7 +324,14 @@ still rebuilds that whole pane.
 - Every `Branch` in `RepoModel.branches` carries `ahead_behind` vs its upstream (`%(upstream:track)` in the same
   `for-each-ref`, `None` without upstream or when gone). It is as fresh as the last fetch: the background fetch
   updates the remote refs, the watcher sees it and the Full refresh reloads `branches`. Read it from there
-  anywhere in the app instead of running git again (the new-branch `StaleBaseNotice` does).
+  anywhere in the app instead of running git again (the new-branch base warning and the merge dialog's stale
+  source warning both do, via `components/stale_branch_notice.rs`).
+- Pulling a branch that is **not** checked out cannot use `git pull` (that acts on HEAD).
+  `Repository::pull_branch` runs `git fetch <remote> <ref>:<branch>` instead: git updates both the local branch
+  ref and `refs/remotes/<remote>/<ref>`, and refuses a non-fast-forward. `RepoModel::pull_branch` marks the next
+  refresh as fetched (`mark_fetched`) so `RepoEvent::Fetched` lands after the new branch list, letting the open
+  merge dialog recompute its preview. `reload_merge_preview` reselects by branch name, not list index, because
+  the fast-forward changes the tip date and can reorder candidates.
 - Headless test (`cargo test -p desktop-rs --features snapshot watcher`, `tests/watcher_tests.test.rs`): the watcher debounces
   in wall-clock time, so use real sleeps and poll `run_until_parked`.
 

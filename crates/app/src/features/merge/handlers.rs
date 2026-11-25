@@ -77,9 +77,21 @@ impl Workspace {
         cx.notify();
     }
 
-    /// Recompute the open dialog's preview (remote branches moved after a fetch).
+    /// Recompute the open dialog's preview (remote branches moved after a fetch
+    /// or a pull of the selected branch). Keep the same branch selected even if
+    /// the refresh changed the list order.
     pub(crate) fn reload_merge_preview(&mut self, cx: &mut Context<Self>) {
-        if let Some(ix) = self.merge_dialog().map(|d| d.ix) {
+        let name = self
+            .merge_dialog()
+            .and_then(|d| d.preview.as_ref().map(|p| p.branch.clone()));
+        let ix = match name {
+            Some(name) => self
+                .merge_candidates(cx)
+                .iter()
+                .position(|b| b.name == name),
+            None => self.merge_dialog().map(|d| d.ix),
+        };
+        if let Some(ix) = ix {
             self.merge_select(ix, cx);
         }
     }
@@ -170,6 +182,18 @@ impl Workspace {
         self.merge_dialog()
             .and_then(|d| d.preview.as_ref())
             .is_some_and(|p| p.ahead > 0)
+    }
+
+    /// Pull a stale source branch in the background (it isn't checked out).
+    pub(super) fn merge_pull_branch(
+        &mut self,
+        branch: String,
+        upstream: String,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(repo) = self.repo.clone() {
+            repo.update(cx, |r, cx| r.pull_branch(branch, upstream, cx));
+        }
     }
 
     pub fn merge_confirm(&mut self, window: &mut Window, cx: &mut Context<Self>) {

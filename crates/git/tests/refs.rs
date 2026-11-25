@@ -116,6 +116,64 @@ fn branches_ahead_behind_upstream() {
 }
 
 #[test]
+fn pull_branch_fast_forwards_without_checkout() {
+    let tmp = common::tempdir();
+    let remote = tmp.path().join("remote.git");
+    sh(
+        tmp.path(),
+        &["init", "-q", "--bare", remote.to_str().unwrap()],
+    );
+    let dir = tmp.path().join("repo");
+    let repo = Repository::init(&dir).unwrap();
+    sh(&dir, &["config", "user.email", "t@x.io"]);
+    sh(&dir, &["config", "user.name", "T"]);
+    sh(&dir, &["checkout", "-q", "-b", "main"]);
+    sh(&dir, &["commit", "-q", "--allow-empty", "-m", "one"]);
+    sh(&dir, &["branch", "feature"]);
+    sh(&dir, &["remote", "add", "origin", remote.to_str().unwrap()]);
+    sh(&dir, &["push", "-q", "-u", "origin", "feature"]);
+
+    let other = tmp.path().join("other");
+    sh(
+        tmp.path(),
+        &[
+            "clone",
+            "-q",
+            remote.to_str().unwrap(),
+            other.to_str().unwrap(),
+        ],
+    );
+    sh(&other, &["config", "user.email", "t@x.io"]);
+    sh(&other, &["config", "user.name", "T"]);
+    sh(
+        &other,
+        &["checkout", "-q", "-b", "feature", "origin/feature"],
+    );
+    sh(&other, &["commit", "-q", "--allow-empty", "-m", "remote"]);
+    sh(&other, &["push", "-q", "origin", "feature"]);
+
+    let tip = sh(&dir, &["rev-parse", "feature"]);
+    let head = sh(&dir, &["rev-parse", "HEAD"]);
+    repo.pull_branch("feature", "origin/feature").unwrap();
+
+    assert_ne!(sh(&dir, &["rev-parse", "feature"]), tip);
+    assert_eq!(
+        sh(&dir, &["rev-parse", "feature"]),
+        sh(&other, &["rev-parse", "feature"])
+    );
+    assert_eq!(sh(&dir, &["rev-parse", "HEAD"]), head);
+    assert_eq!(
+        repo.branches()
+            .unwrap()
+            .into_iter()
+            .find(|b| b.name == "feature")
+            .unwrap()
+            .ahead_behind,
+        Some(AheadBehind::default())
+    );
+}
+
+#[test]
 fn remotes_tags_unpushed_and_base_branch() {
     let tmp = common::tempdir();
     let dir = tmp.path().join("repo");

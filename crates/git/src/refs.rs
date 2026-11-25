@@ -77,6 +77,18 @@ impl Repository {
         Ok(branches)
     }
 
+    /// Fast-forward a local branch to its upstream without checking it out.
+    /// The refspec update is rejected by git if the branch has local commits.
+    pub fn pull_branch(&self, branch: &str, upstream: &str) -> Result<()> {
+        let (remote, refname) = upstream
+            .split_once('/')
+            .ok_or_else(|| GitError::Invalid(format!("upstream '{upstream}' has no remote")))?;
+        self.git()
+            .args(["fetch", remote, &format!("{refname}:{branch}")])
+            .network()
+            .exec()
+    }
+
     /// Create `name` at `base` (any branch or commit-ish; default HEAD) and switch to it.
     pub fn create_branch(&self, name: &str, base: Option<&str>) -> Result<()> {
         self.git()

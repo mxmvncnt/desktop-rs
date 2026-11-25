@@ -15,6 +15,7 @@ mod menu_view;
 mod select;
 mod selectable_text;
 mod settings_shell;
+mod stale_branch_notice;
 mod suggestion_card;
 mod text_field;
 
@@ -31,5 +32,6 @@ pub use menu_view::{Menu, MenuView};
 pub use select::Select;
 pub use selectable_text::{drag_selection, selectable_line};
 pub use settings_shell::{NavItem, SettingsShell};
+pub use stale_branch_notice::StaleBranchNotice;
 pub use suggestion_card::SuggestionCard;
 pub use text_field::{text_area, text_field};
