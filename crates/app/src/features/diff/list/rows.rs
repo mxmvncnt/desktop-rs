@@ -20,7 +20,7 @@ pub fn rows_list(
         Some(state) => list(state, move |ix, _w, cx| render(ix, Theme::of(cx), cx))
             .size_full()
             .font_family(mono)
-            .text_size(px(12.0))
+            .text_size(px(11.0))
             .line_height(px(DIFF_ROW_HEIGHT))
             .into_any_element(),
         None => {
@@ -31,7 +31,7 @@ pub fn rows_list(
             .track_scroll(scroll)
             .size_full()
             .font_family(mono)
-            .text_size(px(12.0))
+            .text_size(px(11.0))
             .line_height(px(DIFF_ROW_HEIGHT));
             // Horizontal wheel deltas belong to `Workspace::scroll_diff_x`;
             // without this the list turns them into vertical scrolling.
